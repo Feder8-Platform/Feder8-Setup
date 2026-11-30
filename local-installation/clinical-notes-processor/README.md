@@ -136,16 +136,18 @@ mkdir clinical-notes-processor && cd clinical-notes-processor
 base="https://raw.githubusercontent.com/Feder8-Platform/Feder8-Setup/main/local-installation/clinical-notes-processor"
 for f in README.md docker-compose.yml .env.example run-evaluation.sh EVALUATION.md \
          run-loadtest.sh LOAD_TEST.md preprocess-data.sh UPDATING.md EXTRACTION.md \
-         run-statistics.sh run_statistics.py; do
+         run-statistics.sh run_statistics.py rerun-specialty-extraction.sh RERUN_SPECIALTY_MODEL.md; do
   curl -fsSL "$base/$f" -o "$f"
 done
-chmod +x run-evaluation.sh run-loadtest.sh preprocess-data.sh run-statistics.sh
+chmod +x run-evaluation.sh run-loadtest.sh preprocess-data.sh run-statistics.sh rerun-specialty-extraction.sh
 ```
 
 This folder contains `docker-compose.yml`, `.env.example`, the evaluation tools
 (`run-evaluation.sh`, `EVALUATION.md`, `run-loadtest.sh`, `LOAD_TEST.md`), `preprocess-data.sh`
 (ingest/index/extract your notes), `EXTRACTION.md` (extraction options), `run-statistics.sh` +
-`run_statistics.py` (counts-only run statistics, see EXTRACTION.md), and `UPDATING.md` (how to
+`run_statistics.py` (counts-only run statistics, see EXTRACTION.md),
+`rerun-specialty-extraction.sh` + `RERUN_SPECIALTY_MODEL.md` (re-run only the visit extraction
+with another model, e.g. Gemma 4 12B), and `UPDATING.md` (how to
 update to a new version) —
 everything needed to run and validate the application. No application source code is required.
 

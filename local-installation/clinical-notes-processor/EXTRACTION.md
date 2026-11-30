@@ -28,6 +28,7 @@ apply to already-extracted data.
 | Pick up a code fix to specialty-date extraction only | `--force-specialty-dates` |
 | Diagnostics: re-scan without the specialty keyword screen (see below) | add `--exhaustive-specialty-scan` |
 | Process only specific patients (e.g. today's known subset) | add `--patient-id ID` (repeatable) |
+| Re-run only the visit extraction with another model (e.g. Gemma 4 12B) | `./rerun-specialty-extraction.sh`, see [RERUN_SPECIALTY_MODEL.md](RERUN_SPECIALTY_MODEL.md) |
 
 ## The options, explained
 
