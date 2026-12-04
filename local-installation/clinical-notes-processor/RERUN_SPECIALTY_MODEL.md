@@ -19,13 +19,69 @@ gemma4:12b was the most accurate local model:
 
 ## What has to change on the server
 
-1. **Ollama 0.30.9 or newer.** Gemma 4 does not load on older versions. The script
+Run every command in this guide from the `clinical-notes-processor` folder, the one
+with `.env` and `docker-compose.yml`. Run from another folder, `docker compose` does not
+find `.env`. It then fails with `unknown url type: '/api/tags'` or, if an old copy of the
+installation is there, uses that copy instead.
+
+1. **A working GPU.** `nvidia-smi` must show the Tesla T4. See "Before you start: check
+   the GPU driver" below.
+2. **Ollama 0.30.9 or newer.** Gemma 4 does not load on older versions. The script
    checks this and stops with a message if the version is too old. See "Upgrading
    Ollama" below.
-2. **About 13 GB of free disk** for the model (8 GB for the 4-bit version). The script
-   downloads it.
-3. **Nothing else.** The application image (0.8.4) and `.env` stay as they are, and no
+3. **At least 20 GB of free disk** on `/` (`df -h /`). The 8-bit model takes about
+   13 GB, and the database and Docker need room as well (the 4-bit model takes 8 GB).
+   The script downloads the model. To free space: `docker image prune` removes unused
+   images, and `ollama list` shows models that may no longer be needed.
+4. **Nothing else.** The application image (0.8.4) and `.env` stay as they are, and no
    new release is needed.
+
+## Before you start: check the GPU driver
+
+```bash
+nvidia-smi                      # must show the Tesla T4
+```
+
+If it says *"couldn't communicate with the NVIDIA driver"*, the GPU is not in use. Every
+model, including the question answering in the web UI, then runs on the CPU and is very
+slow. The script's GPU check stops in that case. Fix the driver first.
+
+**The usual cause is a kernel update.** The NVIDIA driver from Ubuntu's packages has a
+separate kernel module package for each kernel (`linux-modules-nvidia-595-open-<kernel>`).
+`sudo apt upgrade` installs new kernels but can hold back the NVIDIA module for them.
+The server keeps working until the next reboot starts the new kernel, which has no
+NVIDIA module. To check:
+
+```bash
+uname -r                                          # the running kernel, e.g. 6.8.0-151-generic
+find /lib/modules -name 'nvidia.ko*'              # which kernels have the NVIDIA module
+apt list --installed 2>/dev/null | grep -E 'nvidia-driver|linux-modules-nvidia'
+```
+
+If `nvidia.ko` is missing for the running kernel, install the module for it (use the
+driver version from `nvidia-driver-<version>-open`, e.g. `595`) and check with a dry run
+first:
+
+```bash
+sudo apt update
+sudo apt install --dry-run linux-modules-nvidia-595-open-generic linux-modules-nvidia-595-open-$(uname -r)
+sudo apt install linux-modules-nvidia-595-open-generic linux-modules-nvidia-595-open-$(uname -r)
+sudo reboot
+nvidia-smi                                        # after the reboot: shows the Tesla T4
+```
+
+The install usually also upgrades the NVIDIA driver itself (`nvidia-driver-…-open`) to
+the version the new module was built for. That is expected, and the reboot loads both.
+The dry run may also show the module of an older kernel being **removed**, because that
+module only works with the old driver version. Booting that older kernel then no longer
+gives a working GPU either.
+
+Before installing, booting the previous kernel (the one that has `nvidia.ko`, under
+"Advanced options for Ubuntu" in the boot menu) is a quick way to get the GPU back.
+
+**To prevent it,** install system updates with `sudo apt full-upgrade` instead of
+`sudo apt upgrade`. It also installs the NVIDIA module for each new kernel. Do not remove
+old kernels (`apt autoremove`) until `nvidia-smi` works on the new one.
 
 ## Upgrading Ollama
 
@@ -86,7 +142,8 @@ docker compose run --rm clinical-api python -c "import urllib.request,os; print(
 ```
 
 Then ask one question in the web UI and run `ollama ps` while it answers. `qwen3:8b`
-should show `100% GPU`.
+should show `100% GPU`. If it shows `100% CPU`, the GPU is not in use: check
+`nvidia-smi` and see "Before you start: check the GPU driver" above.
 
 **Going back to the old version.** If something does not work, reinstall the previous
 version the same way, e.g. `curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.30.4 sh`,
@@ -114,6 +171,11 @@ It checks Docker and the Ollama version and downloads the model. It then loads t
 model with the 16384-token context and the embedding model, and measures the GPU. The
 model must run 100% on the GPU, with at most 14.5 GB of the T4's memory in use. The
 last line says which model will be used.
+
+If the check stops because the model runs on the CPU, or because neither model fits,
+run `nvidia-smi`. If that fails, the GPU driver is not loaded: see "Before you start:
+check the GPU driver" above. Only start the run once the check ends with
+`GPU check: ... fits`. The run itself does not start without it.
 
 **2. Run it.**
 
