@@ -143,7 +143,7 @@
     },
     { "name": "postgres-add-missing-concepts-ohdsi-vocab",
       "image": "postgres-add-missing-concepts-ohdsi-vocab",
-      "tag":  "1.0",
+      "tag":  "1.1",
       "public": false
     },
     { "name": "postgres-delete-primary-keys",
